@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Bingo 3D REAL</title>
+<style>
+body { margin: 0; background: black; color: white; text-align:center; }
+canvas { display: block; }
+button { position: absolute; top: 20px; left: 20px; padding: 10px; }
+#frase { position: absolute; bottom: 50px; width:100%; font-size:20px; }
+</style>
+</head>
+<body>
+
+<button onclick="girar()">🎡 Girar</button>
+<div id="frase"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.158/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"></script>
+
+<script>
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer();
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// luz
+const light = new THREE.PointLight(0xffffff, 1);
+light.position.set(10,10,10);
+scene.add(light);
+
+// mundo físico
+const world = new CANNON.World();
+world.gravity.set(0, -9.8, 0);
+
+// esfera (máquina)
+const geometry = new THREE.SphereGeometry(3,32,32);
+const material = new THREE.MeshStandardMaterial({ wireframe:true });
+const esfera = new THREE.Mesh(geometry, material);
+scene.add(esfera);
+
+const esferaBody = new CANNON.Body({
+    mass: 0,
+    shape: new CANNON.Sphere(3)
+});
+world.addBody(esferaBody);
+
+// bolinhas
+const bolas = [];
+
+for (let i=0;i<20;i++) {
+    const geo = new THREE.SphereGeometry(0.2,16,16);
+    const mat = new THREE.MeshStandardMaterial();
+    const mesh = new THREE.Mesh(geo, mat);
+    scene.add(mesh);
+
+    const body = new CANNON.Body({
+        mass:1,
+        shape: new CANNON.Sphere(0.2),
+        position: new CANNON.Vec3(
+            (Math.random()-0.5)*2,
+            Math.random()*2,
+            (Math.random()-0.5)*2
+        )
+    });
+
+    world.addBody(body);
+    bolas.push({mesh, body});
+}
+
+camera.position.z = 8;
+
+// frases
+const frases = [
+    {texto:"João caiu", tipo:"VI"},
+    {texto:"Maria comeu bolo", tipo:"VTD"},
+    {texto:"Pedro gosta de música", tipo:"VTI"},
+    {texto:"Ana está feliz", tipo:"VL"},
+    {texto:"Carlos deu um presente à amiga", tipo:"VTDI"}
+];
+
+function girar(){
+    // força nas bolinhas
+    bolas.forEach(b => {
+        b.body.velocity.set(
+            (Math.random()-0.5)*10,
+            Math.random()*10,
+            (Math.random()-0.5)*10
+        );
+    });
+
+    setTimeout(()=>{
+        let f = frases[Math.floor(Math.random()*frases.length)];
+        document.getElementById("frase").innerText = f.texto + " ("+f.tipo+")";
+    },2000);
+}
+
+// loop
+function animate(){
+    requestAnimationFrame(animate);
+
+    world.step(1/60);
+
+    bolas.forEach(b=>{
+        b.mesh.position.copy(b.body.position);
+    });
+
+    renderer.render(scene,camera);
+}
+animate();
+</script>
+
+</body>
+  </html>
